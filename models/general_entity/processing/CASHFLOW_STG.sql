@@ -99,10 +99,10 @@ INVOICES AS (
         inv.*,
 
         /* סכומים עם סימן */
-        inv.TOTPRICE * CASE WHEN inv.DEBIT = 'D' THEN -1 ELSE 1 END AS INVOICE_TOTPRICE,
-        inv.DISPRICE * CASE WHEN inv.DEBIT = 'D' THEN -1 ELSE 1 END AS INVOICE_TOTKEREN,
+        inv.TOTPRICE * CASE WHEN inv.DEBIT = 'D' THEN 1 ELSE -1 END AS INVOICE_TOTPRICE,
+        inv.DISPRICE * CASE WHEN inv.DEBIT = 'D' THEN 1 ELSE -1 END AS INVOICE_TOTKEREN,
         (inv.TOTPRICE - inv.DISPRICE)
-            * CASE WHEN inv.DEBIT = 'D' THEN -1 ELSE 1 END AS INVOICE_TOTMAAM,
+            * CASE WHEN inv.DEBIT = 'D' THEN 1 ELSE -1 END AS INVOICE_TOTMAAM,
 
         /* האם קיימת קבלה עבור החשבונית */
         CASE
@@ -126,8 +126,8 @@ INVOICES AS (
 
         /* סימן הסכום */
         CASE
-            WHEN inv.DEBIT = 'D' THEN -1
-            ELSE 1
+            WHEN inv.DEBIT = 'D' THEN 1
+            ELSE -1
         END AS SIGN_MULTIPLIER
 
     FROM INVOICES_RAW inv
@@ -254,9 +254,9 @@ ALL_CASHFLOW AS (
         FORECASTED_CF,
         HAS_RECEIPT,
         0 AS INVOICE_IS_LINKED_TO_CF,
-        NULL AS INVOICE_TOTPRICE,
-        NULL AS INVOICE_TOTKEREN,
-        NULL AS INVOICE_TOTMAAM
+        TOTPRICE AS INVOICE_TOTPRICE,
+        TOTKEREN AS INVOICE_TOTKEREN,
+        TOTMAAM AS INVOICE_TOTMAAM
 
 
     FROM FORECAST_CF
