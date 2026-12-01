@@ -299,7 +299,6 @@ SELECT
 
     -- דגל חריגה
     CASE
-        WHEN INVOICE_TOTAL IS NULL THEN NULL
 
         WHEN ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) <= 0.01
          AND ABS(INVOICE_KEREN - RECEIPTS_KEREN) <= 0.01
@@ -310,8 +309,7 @@ SELECT
 
     -- סיבת החריגה
     CASE
-        WHEN INVOICE_TOTAL IS NULL THEN NULL
-
+        
         WHEN ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) <= 0.010001
          AND ABS(INVOICE_KEREN - RECEIPTS_KEREN) <= 0.010001
         THEN 'תקין'
@@ -323,6 +321,10 @@ SELECT
         WHEN ABS(INVOICE_KEREN - RECEIPTS_KEREN) <= 0.01
          AND ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) > 0.01
         THEN 'תשלום חלקי כולל מע"מ'
+
+        WHEN INVOICE_TOTAL IS NULL 
+        THEN 'אין סכום בחשבונית'
+
 
         ELSE 'תשלום חלקי לפני מע"מ + תשלום חלקי כולל מע"מ'
     END AS INVOICE_EXCEPTION_REASON
