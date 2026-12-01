@@ -23,5 +23,11 @@ SELECT
     b.ACCDES                                 AS "תאור חשבון",
     b.CURDATE                                AS "ת. אסמכתא",
     b.SOURCE_DB                              AS "חברה",
+    b.INVOICE_TOTPRICE                       AS "סכום חשבונית",
+    b.INVOICE_TOTKEREN                       AS "סכום חשבונית - קרן בלבד",
+    b.INVOICE_TOTMAAM                        AS "סכום המע""מ חשבונית",
+    b.INVOICE_TOTPRICE/1000                  AS "סכום חשבונית באלפי שח",
+    b.INVOICE_TOTKEREN/1000                  AS "סכום חשבונית - קרן בלבד באלפי שח",
+    b.INVOICE_TOTMAAM/1000                   AS "סכום המע""מ חשבונית באלפי שח",
     b.FORECASTED_CF --דגל תזרים חזוי
 FROM {{ ref('CASHFLOW_STG') }} b 
