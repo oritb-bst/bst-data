@@ -325,8 +325,6 @@ SELECT
         THEN 'תשלום חלקי כולל מע"מ'
 
         ELSE 'תשלום חלקי לפני מע"מ + תשלום חלקי כולל מע"מ'
-    END AS INVOICE_EXCEPTION_REASON,
-    INVOICE_TOTAL,RECEIPTS_TOTAL,
-         INVOICE_KEREN, RECEIPTS_KEREN
+    END AS INVOICE_EXCEPTION_REASON
 
 FROM CASHFLOW_CHECK
