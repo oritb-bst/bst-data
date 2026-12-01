@@ -29,5 +29,8 @@ SELECT
     b.INVOICE_TOTPRICE/1000                  AS "סכום חשבונית באלפי שח",
     b.INVOICE_TOTKEREN/1000                  AS "סכום חשבונית - קרן בלבד באלפי שח",
     b.INVOICE_TOTMAAM/1000                   AS "סכום המע""מ חשבונית באלפי שח",
+    b.IS_INVOICE_EXCEPTION,
+    b.IS_INVOICE_EXCEPTION                   AS "דגל חריגים",
+    b.INVOICE_EXCEPTION_REASON               AS "הסבר אי התאמה",
     b.FORECASTED_CF --דגל תזרים חזוי
 FROM {{ ref('CASHFLOW_STG') }} b 
