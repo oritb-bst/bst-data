@@ -1,6 +1,4 @@
 WITH CASHFLOW AS (
-
-    /* תזרים בפועל */
     SELECT
         DOCNO AS PROJECT_NAME,
         IVNUMA AS INVOICE_NUM,
@@ -29,12 +27,9 @@ WITH CASHFLOW AS (
         NULL AS HAS_RECEIPT
 
     FROM {{ ref('ZCBS_PAYMENTRECEIPT_J') }}
-
 ),
 
-/* איחוד של שלוש טבלאות החשבוניות */
 INVOICES_RAW AS (
-
     SELECT
         PROJECT_NAME,
         INVOICE_NAME,
@@ -49,7 +44,6 @@ INVOICES_RAW AS (
         FINAL,
         IS_CANCELED,
         'חשבוניות ספק מרכזות' AS CLASSIFICATION
-
     FROM {{ ref('PINVOICES_STG') }}
 
     UNION ALL
@@ -68,7 +62,6 @@ INVOICES_RAW AS (
         FINAL,
         IS_CANCELED,
         'חשבוניות ספק' AS CLASSIFICATION
-
     FROM {{ ref('YINVOICES_STG') }}
 
     UNION ALL
@@ -87,24 +80,25 @@ INVOICES_RAW AS (
         FINAL,
         IS_CANCELED,
         'חשבוניות מרכזות' AS CLASSIFICATION
-
     FROM {{ ref('CINVOICES_STG') }}
-
 ),
 
-/* חישוב דגלים ונתונים משותפים לחשבוניות */
 INVOICES AS (
-
     SELECT
         inv.*,
 
-        /* סכומים עם סימן */
-        inv.TOTPRICE * CASE WHEN inv.DEBIT = 'D' THEN 1 ELSE -1 END AS INVOICE_TOTPRICE,
-        inv.DISPRICE * CASE WHEN inv.DEBIT = 'D' THEN 1 ELSE -1 END AS INVOICE_TOTKEREN,
-        (inv.TOTPRICE - inv.DISPRICE)
-            * CASE WHEN inv.DEBIT = 'D' THEN 1 ELSE -1 END AS INVOICE_TOTMAAM,
+        inv.TOTPRICE *
+            CASE WHEN inv.DEBIT = 'D' THEN 1 ELSE -1 END
+            AS INVOICE_TOTPRICE,
 
-        /* האם קיימת קבלה עבור החשבונית */
+        inv.DISPRICE *
+            CASE WHEN inv.DEBIT = 'D' THEN 1 ELSE -1 END
+            AS INVOICE_TOTKEREN,
+
+        (inv.TOTPRICE - inv.DISPRICE) *
+            CASE WHEN inv.DEBIT = 'D' THEN 1 ELSE -1 END
+            AS INVOICE_TOTMAAM,
+
         CASE
             WHEN EXISTS (
                 SELECT 1
@@ -116,28 +110,22 @@ INVOICES AS (
             ELSE 0
         END AS HAS_RECEIPT,
 
-        /* האם מועד התשלום עבר */
         CASE
             WHEN inv.PAYDATE IS NOT NULL
-                 AND inv.PAYDATE < CURRENT_DATE()
+             AND inv.PAYDATE < CURRENT_DATE()
             THEN 1
             ELSE 0
         END AS IS_OVERDUE,
 
-        /* סימן הסכום */
         CASE
             WHEN inv.DEBIT = 'D' THEN 1
             ELSE -1
         END AS SIGN_MULTIPLIER
 
     FROM INVOICES_RAW inv
-
 ),
 
-
-/* תזרים הוספת נתוני חשבונית לתזרים בפועל */
 CASHFLOW_WITH_FLAG AS (
-
     SELECT
         cf.*,
 
@@ -164,12 +152,9 @@ CASHFLOW_WITH_FLAG AS (
     ) inv
         ON cf.INVOICE_NUM = inv.INVOICE_NAME
        AND cf.SOURCE_DB = inv.SOURCE_DB
-
 ),
 
-/* תזרים חזוי */
 FORECAST_CF AS (
-
     SELECT
         PROJECT_NAME,
         INVOICE_NAME AS INVOICE_NUM,
@@ -180,9 +165,11 @@ FORECAST_CF AS (
         NULL AS RINCIPALVATCODE,
         NULL AS RINCIPALVATDES,
         NULL AS PEREXTRACTION,
+
         TOTPRICE,
         DISPRICE AS TOTKEREN,
         TOTPRICE - DISPRICE AS TOTMAAM,
+
         CLASSIFICATION,
         SIGN_MULTIPLIER,
         SUPNAME AS ACCNAME,
@@ -190,18 +177,19 @@ FORECAST_CF AS (
         SOURCE_DB,
         IS_OVERDUE,
         'Y' AS FORECASTED_CF,
-        HAS_RECEIPT
+        HAS_RECEIPT,
+
+        INVOICE_TOTPRICE,
+        INVOICE_TOTKEREN,
+        INVOICE_TOTMAAM
 
     FROM INVOICES
-
     WHERE FINAL = 'Y'
       AND IS_CANCELED IS NULL
-
 ),
 
-/* איחוד תזרים בפועל ותזרים חזוי */
 ALL_CASHFLOW AS (
-
+    -- תנועות בפועל
     SELECT
         PROJECT_NAME,
         INVOICE_NUM,
@@ -232,6 +220,7 @@ ALL_CASHFLOW AS (
 
     UNION ALL
 
+    -- חשבוניות לתחזית שאין להן תקבול בפועל
     SELECT
         PROJECT_NAME,
         INVOICE_NUM,
@@ -254,44 +243,88 @@ ALL_CASHFLOW AS (
         FORECASTED_CF,
         HAS_RECEIPT,
         0 AS INVOICE_IS_LINKED_TO_CF,
-        TOTPRICE AS INVOICE_TOTPRICE,
-        TOTKEREN AS INVOICE_TOTKEREN,
-        TOTMAAM AS INVOICE_TOTMAAM
-
+        INVOICE_TOTPRICE,
+        INVOICE_TOTKEREN,
+        INVOICE_TOTMAAM
 
     FROM FORECAST_CF
     WHERE HAS_RECEIPT = 0
+),
 
+CASHFLOW_CHECK AS (
+    SELECT
+        *,
+
+        -- סכום החשבונית
+        MAX(INVOICE_TOTPRICE) OVER (
+            PARTITION BY INVOICE_NUM, SOURCE_DB
+        ) AS INVOICE_TOTAL,
+
+        -- סכום הקרן בחשבונית
+        MAX(INVOICE_TOTKEREN) OVER (
+            PARTITION BY INVOICE_NUM, SOURCE_DB
+        ) AS INVOICE_KEREN,
+
+        -- סך התקבולים בפועל כולל סימן
+        SUM(
+            CASE
+                WHEN FORECASTED_CF = 'N'
+                THEN COALESCE(TOTPRICE * SIGN_MULTIPLIER, 0)
+                ELSE 0
+            END
+        ) OVER (
+            PARTITION BY INVOICE_NUM, SOURCE_DB
+        ) AS RECEIPTS_TOTAL,
+
+        -- סך הקרן שהתקבלה בפועל כולל סימן
+        SUM(
+            CASE
+                WHEN FORECASTED_CF = 'N'
+                THEN COALESCE(TOTKEREN * SIGN_MULTIPLIER, 0)
+                ELSE 0
+            END
+        ) OVER (
+            PARTITION BY INVOICE_NUM, SOURCE_DB
+        ) AS RECEIPTS_KEREN
+
+    FROM ALL_CASHFLOW
 )
 
-/* תוצאה סופית */
 SELECT
-    PROJECT_NAME,
-    INVOICE_NUM,
-    CURDATE,
-    FNCDATE,
-    BALDATE,
-    RECEIPT_NUM,
-    RINCIPALVATCODE,
-    RINCIPALVATDES,
-    PEREXTRACTION,
-    TOTPRICE,
-    TOTKEREN,
-    TOTMAAM,
-    CLASSIFICATION,
+    *,
 
     TOTPRICE * SIGN_MULTIPLIER AS TOTPRICE_TAZRIM,
     TOTKEREN * SIGN_MULTIPLIER AS TOTKEREN_TAZRIM,
     TOTMAAM * SIGN_MULTIPLIER AS TOTMAAM_TAZRIM,
 
-    ACCNAME,
-    ACCDES,
-    SOURCE_DB,
-    IS_OVERDUE,
-    FORECASTED_CF,
-    HAS_RECEIPT,
-    INVOICE_TOTPRICE,
-    INVOICE_TOTKEREN,
-    INVOICE_TOTMAAM
+    -- דגל חריגה
+    CASE
+        WHEN INVOICE_TOTAL IS NULL THEN NULL
 
-FROM ALL_CASHFLOW
+        WHEN ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) <= 0.01
+         AND ABS(INVOICE_KEREN - RECEIPTS_KEREN) <= 0.01
+        THEN 0
+
+        ELSE 1
+    END AS IS_INVOICE_EXCEPTION,
+
+    -- סיבת החריגה
+    CASE
+        WHEN INVOICE_TOTAL IS NULL THEN NULL
+
+        WHEN ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) <= 0.01
+         AND ABS(INVOICE_KEREN - RECEIPTS_KEREN) <= 0.01
+        THEN 'תקין'
+
+        WHEN ABS(INVOICE_KEREN - RECEIPTS_KEREN) > 0.01
+         AND ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) <= 0.01
+        THEN 'תשלום חלקי לפני מע"מ'
+
+        WHEN ABS(INVOICE_KEREN - RECEIPTS_KEREN) <= 0.01
+         AND ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) > 0.01
+        THEN 'תשלום חלקי כולל מע"מ'
+
+        ELSE 'תשלום חלקי לפני מע"מ + תשלום חלקי כולל מע"מ'
+    END AS INVOICE_EXCEPTION_REASON
+
+FROM CASHFLOW_CHECK
