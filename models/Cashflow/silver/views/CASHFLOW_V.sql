@@ -34,3 +34,5 @@ SELECT
     b.INVOICE_EXCEPTION_REASON               AS "הסבר אי התאמה",
     b.FORECASTED_CF --דגל תזרים חזוי
 FROM {{ ref('CASHFLOW_STG') }} b 
+
+{{ join_valid_projects('b.PROJECT_NAME', 'b.SOURCE_DB') }}
