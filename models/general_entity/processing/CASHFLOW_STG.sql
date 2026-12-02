@@ -297,36 +297,31 @@ SELECT
     TOTKEREN * SIGN_MULTIPLIER AS TOTKEREN_TAZRIM,
     TOTMAAM * SIGN_MULTIPLIER AS TOTMAAM_TAZRIM,
 
-    -- דגל חריגה
     CASE
-
-        WHEN ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) <= 0.01
-         AND ABS(INVOICE_KEREN - RECEIPTS_KEREN) <= 0.01
+        WHEN INVOICE_TOTAL IS NULL THEN 1
+        WHEN ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) <= 1
+         AND ABS(INVOICE_KEREN - RECEIPTS_KEREN) <= 1
         THEN 0
-
         ELSE 1
     END AS IS_INVOICE_EXCEPTION,
 
-    -- סיבת החריגה
     CASE
-        
-        WHEN ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) <= 0.010001
-         AND ABS(INVOICE_KEREN - RECEIPTS_KEREN) <= 0.010001
+        WHEN INVOICE_TOTAL IS NULL
+        THEN 'ללא חשבונית'
+
+        WHEN ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) <= 1
+         AND ABS(INVOICE_KEREN - RECEIPTS_KEREN) <= 1
         THEN 'תקין'
 
-        WHEN ABS(INVOICE_KEREN - RECEIPTS_KEREN) > 0.01
-         AND ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) <= 0.01
-        THEN 'תשלום חלקי לפני מע"מ'
+        WHEN ABS(INVOICE_KEREN - RECEIPTS_KEREN) > 1
+         AND ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) <= 1
+        THEN 'תקבול קרן לא תקין'
 
-        WHEN ABS(INVOICE_KEREN - RECEIPTS_KEREN) <= 0.01
-         AND ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) > 0.01
-        THEN 'תשלום חלקי כולל מע"מ'
+        WHEN ABS(INVOICE_KEREN - RECEIPTS_KEREN) <= 1
+         AND ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) > 1
+        THEN 'תקבול מעמ לא תקין'
 
-        WHEN INVOICE_TOTAL IS NULL 
-        THEN 'אין סכום בחשבונית'
-
-
-        ELSE 'תשלום חלקי לפני מע"מ + תשלום חלקי כולל מע"מ'
+        ELSE 'אין התאמה'
     END AS INVOICE_EXCEPTION_REASON
 
 FROM CASHFLOW_CHECK
