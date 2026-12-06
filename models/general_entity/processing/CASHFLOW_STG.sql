@@ -324,7 +324,7 @@ SELECT
      AND ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) <= 1
     THEN
         CASE
-            WHEN CASHFLOWCLASSIFDES = 'תקבול'
+            WHEN CLASSIFICATION = 'תקבול'
             THEN 'תקבול קרן לא תקין'
             ELSE 'תשלום קרן לא תקין'
         END
@@ -333,7 +333,7 @@ SELECT
      AND ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) > 1
     THEN
         CASE
-            WHEN CASHFLOWCLASSIFDES = 'תקבול'
+            WHEN CLASSIFICATION = 'תקבול'
             THEN 'תקבול מעמ לא תקין'
             ELSE 'תשלום מעמ לא תקין'
         END
