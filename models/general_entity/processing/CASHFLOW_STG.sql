@@ -269,7 +269,7 @@ CASHFLOW_CHECK AS (
         SUM(
             CASE
                 WHEN FORECASTED_CF = 'N'
-                THEN COALESCE(TOTPRICE * SIGN_MULTIPLIER, 0)
+                THEN COALESCE(TOTPRICE, 0)
                 ELSE 0
             END
         ) OVER (
@@ -280,7 +280,7 @@ CASHFLOW_CHECK AS (
         SUM(
             CASE
                 WHEN FORECASTED_CF = 'N'
-                THEN COALESCE(TOTKEREN * SIGN_MULTIPLIER, 0)
+                THEN COALESCE(TOTKEREN, 0)
                 ELSE 0
             END
         ) OVER (
