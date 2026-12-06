@@ -307,25 +307,38 @@ SELECT
     END AS IS_INVOICE_EXCEPTION,
 
     CASE
-        WHEN INVOICE_TOTAL IS NULL
-        THEN 'ללא חשבונית'
+    WHEN INVOICE_TOTAL IS NULL
+    THEN 'ללא חשבונית'
 
-        WHEN RECEIPT_NUM IS NULL
-        THEN 'ללא תקבול'
+    WHEN RECEIPT_NUM IS NULL AND CLASSIFICATION = 'חשבוניות מרכזות'
+    THEN 'ללא תקבול'
 
-        WHEN ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) <= 1
-         AND ABS(INVOICE_KEREN - RECEIPTS_KEREN) <= 1
-        THEN 'תקין'
+    WHEN RECEIPT_NUM IS NULL
+    THEN 'ללא תשלום'
 
-        WHEN ABS(INVOICE_KEREN - RECEIPTS_KEREN) > 1
-         AND ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) <= 1
-        THEN 'תקבול קרן לא תקין'
+    WHEN ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) <= 1
+     AND ABS(INVOICE_KEREN - RECEIPTS_KEREN) <= 1
+    THEN 'תקין'
 
-        WHEN ABS(INVOICE_KEREN - RECEIPTS_KEREN) <= 1
-         AND ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) > 1
-        THEN 'תקבול מעמ לא תקין'
+    WHEN ABS(INVOICE_KEREN - RECEIPTS_KEREN) > 1
+     AND ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) <= 1
+    THEN
+        CASE
+            WHEN CASHFLOWCLASSIFDES = 'תקבול'
+            THEN 'תקבול קרן לא תקין'
+            ELSE 'תשלום קרן לא תקין'
+        END
 
-        ELSE 'אין התאמה'
-    END AS INVOICE_EXCEPTION_REASON
+    WHEN ABS(INVOICE_KEREN - RECEIPTS_KEREN) <= 1
+     AND ABS(INVOICE_TOTAL - RECEIPTS_TOTAL) > 1
+    THEN
+        CASE
+            WHEN CASHFLOWCLASSIFDES = 'תקבול'
+            THEN 'תקבול מעמ לא תקין'
+            ELSE 'תשלום מעמ לא תקין'
+        END
+
+    ELSE 'אין התאמה'
+END AS INVOICE_EXCEPTION_REASON
 
 FROM CASHFLOW_CHECK
