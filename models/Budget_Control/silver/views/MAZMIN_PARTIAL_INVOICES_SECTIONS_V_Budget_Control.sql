@@ -7,5 +7,6 @@ select
     PROJECT_ID                as "פרויקט_ID",
     PROJECT_NAME              as "מספר פרויקט",
     EXECUTION_DATE            as "Date",
+    SUB_CHAPTER_NAME          as "מספר תת פרק",
 	SOURCE_DB                 as "חברה"
 from {{ ref ('MED_APPTRANS_STG') }}
