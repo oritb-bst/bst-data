@@ -1,0 +1,19 @@
+--מסך חשבון חלקי קבלן >> פרטי חשבון MED_TRANSORDER_P_SUBFORM
+select
+    PROJECT_NAME         as "מספר פרויקט",
+    PARTIAL_INVOICE_NAME as "מספר חשבון",
+    CURDATE              as "Date",
+    SECTION              as "מספר סעיף/פרק",
+    SECTION_DES          as "תיאור סעיף/פרק",
+    UNIT_NAME            as "יחידה",
+    PART_NAME            as "מק""ט",
+    CONTRACT_QUANTITY    as "כמות חוזה",
+    CURRENT_QUANTITY     as "כמות נוכחית",
+    CONTRACT_UNIT_PRICE  as "מחיר ליחידה מחוזה",
+    CURRENT_AMOUNT       as "סכום לתקופה נוכחית",
+    SUB_CHAPTER_NAME     as "מספר תת פרק",
+    SUB_TOPIC_NAME       as "מספר משאב",
+    CUM_QUANTITY         as "כמות מצטברת",
+    CUM_AMOUNT           as "סכום מצטבר",
+    SOURCE_DB            as "חברה"
+from {{ ref('CONTRACTOR_PARTIAL_INVOICES_DETAILS_STG') }}
