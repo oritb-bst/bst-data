@@ -1,7 +1,7 @@
 --מסך חשבון חלקי קבלן >> פרטי חשבון MED_TRANSORDER_P_SUBFORM
 select
     PROJECT_NAME         as "מספר פרויקט",
-    PARTIAL_INVOICE_NAME as "מספר חשבון",
+    PARTIAL_INVOICE_NAME as "מספר חשבון חלקי קבלן",
     CURDATE              as "Date",
     SECTION              as "מספר סעיף/פרק",
     SECTION_DES          as "תיאור סעיף/פרק",
