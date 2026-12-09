@@ -17,6 +17,7 @@ select
     item.value:CURDATE::date              as CURDATE,
     item.value:PROJDOCNO::varchar         as PROJDOCNO,
     item.value:DOCNO::varchar             as DOCNO,
+    item.value:SUPNAME::string            as SUPNAME,
 --    item.value:DOC::number                as DOC,
 --    item.value:DOCPROJ::number            as DOCPROJ,
     -- חברת מקור

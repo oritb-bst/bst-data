@@ -3,6 +3,7 @@ select
     PROJECT_NAME         as "מספר פרויקט",
     PARTIAL_INVOICE_NAME as "מספר חשבון חלקי קבלן",
     CURDATE              as "Date",
+    SUP_NAME             as "מספר ספק",
     SECTION              as "מספר סעיף/פרק",
     SECTION_DES          as "תיאור סעיף/פרק",
     UNIT_NAME            as "יחידה",
