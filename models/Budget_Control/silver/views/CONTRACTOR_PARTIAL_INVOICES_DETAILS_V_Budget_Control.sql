@@ -16,5 +16,7 @@ select
     SUB_TOPIC_NAME       as "מספר משאב",
     CUM_QUANTITY         as "כמות מצטברת",
     CUM_AMOUNT           as "סכום מצטבר",
-    SOURCE_DB            as "חברה"
-from {{ ref('CONTRACTOR_PARTIAL_INVOICES_DETAILS_STG') }}
+    t.SOURCE_DB          as "חברה"
+from {{ ref('CONTRACTOR_PARTIAL_INVOICES_DETAILS_STG') }} t
+
+{{ join_valid_projects('PROJECT_NAME', 't.SOURCE_DB') }}
