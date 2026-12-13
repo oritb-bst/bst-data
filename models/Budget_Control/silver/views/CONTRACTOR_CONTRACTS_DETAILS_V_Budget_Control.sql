@@ -15,7 +15,7 @@ SELECT
     UNIT_NAME        as "יחידה - חוזה קבלן",
     CONTRACT_UNIT_PRICE as "מחיר ליחידה מחוזה - חוזה קבלן",
     TOTAL_PRICE         as "סכום מצטבר - חוזה קבלן",
-	t.SOURCE_DB         as "חברה"
+    t.SOURCE_DB         as "חברה"
 FROM {{ ref('CONTRACTOR_CONTRACTS_DETAILS_STG') }} t
 
 {{ join_valid_projects('PROJECT_NAME', 't.SOURCE_DB') }}
