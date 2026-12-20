@@ -221,10 +221,10 @@ income_with_approved as (
         coalesce(r."מספר פרויקט", a."מספר פרויקט") as "מספר פרויקט",
         coalesce(r."Date", a."Date") as "Date",
         coalesce(r."נושא", a."נושא") as "נושא",
-        r."היקף",
-        a."ח-ן מאושר",
-        r."דוח קודם",
-        r."גידול/קיטון",
+        coalesce(r."היקף", 0) as "היקף",
+        coalesce(a."ח-ן מאושר", 0) as "ח-ן מאושר",
+        coalesce(r."דוח קודם", 0) as "דוח קודם",
+        coalesce(r."גידול/קיטון", 0) as "גידול/קיטון",
         case
             when coalesce(r."נושא", a."נושא") = 'חוזה כמויות למדידה' then 1
             when coalesce(r."נושא", a."נושא") = 'חוזה פאושלי' then 2
@@ -266,16 +266,13 @@ income_summary_final as (
         "נושא",
         "היקף",
         "ח-ן מאושר",
-        "היקף" - "ח-ן מאושר" as "יתרה",
-        "ח-ן מאושר" / nullif("היקף", 0) as "אחוז ששולם",
+        coalesce("היקף", 0) - coalesce("ח-ן מאושר", 0) as "יתרה",
+        coalesce("ח-ן מאושר" / nullif("היקף", 0),0) as "אחוז ששולם",
         "דוח קודם",
         "גידול/קיטון"
     from income_with_approved
 )
-/*
-select *
-from income_summary_final
-*/
+
 select *
 from income_summary_final
 order by
