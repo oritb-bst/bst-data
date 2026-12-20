@@ -12,4 +12,4 @@ select
     t.SOURCE_DB  as "חברה"
 from {{ ref('DIM_PROJECTS_STG') }} t
 
-{{ join_valid_projects_buildup('t.DOCNO', 't.SOURCE_DB') }}*/
+{{ join_valid_projects_buildup('t.DOCNO', 't.SOURCE_DB') }}
