@@ -339,6 +339,11 @@ SELECT
         END
 
     ELSE 'אין התאמה'
-END AS INVOICE_EXCEPTION_REASON
+END AS INVOICE_EXCEPTION_REASON,
+
+CASE
+        WHEN CLASSIFICATION IN ('תקבול', 'חשבוניות מרכזות') THEN 'הכנסות'
+        ELSE 'הוצאות'
+    END AS CF_DIRECTION
 
 FROM CASHFLOW_CHECK
