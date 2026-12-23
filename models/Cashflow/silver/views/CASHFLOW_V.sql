@@ -32,6 +32,7 @@ SELECT
     b.IS_INVOICE_EXCEPTION,
     b.IS_INVOICE_EXCEPTION                   AS "דגל חריגים",
     b.INVOICE_EXCEPTION_REASON               AS "הסבר אי התאמה",
+    b.CF_DIRECTION                           AS "הכנסות/הוצאות",
     b.FORECASTED_CF --דגל תזרים חזוי
 FROM {{ ref('CASHFLOW_STG') }} b 
 
