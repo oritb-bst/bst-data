@@ -1,0 +1,21 @@
+ select
+        IVNUM      as INVOICE_NAME,
+        PROJDOCNO  as PROJECT_NAME,
+        IVDATE     as INVOICE_DATE,
+        QPRICE,
+        DISPRICE,
+        TOTPRICE,
+        CALPRICE,
+        KLINE,
+        STORNOFLAG as IS_CANCELED,
+        SUPNAME,    
+        FINAL,
+        STATDES    as INVOICE_STATUS,
+        ORDNAME    as ORDER_NAME,
+        DEBIT,
+        DOCNO,
+        UDATE,
+        SOURCE_DB,
+        PAYDATE,
+        BALDATE
+    from {{ ref('PINVOICEITEMS_SUBFORM_J') }}
