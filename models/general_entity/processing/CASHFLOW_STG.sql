@@ -1,5 +1,5 @@
 WITH CASHFLOW AS (
-    SELECT
+    SELECT distinct --זמני עד שתהיה טעינה בADF
         DOCNO AS PROJECT_NAME,
         IVNUMA AS INVOICE_NUM,
         CURDATE,
