@@ -3,8 +3,9 @@ select
     IVNUM      as INVOICE_NAME,
     PROJDOCNO  as PROJECT_NAME,
     IVDATE     as INVOICE_DATE,
-    QPRICE     as QNT_BEFORE_DISCOUNT,
+    QPRICE,--     as QNT_BEFORE_DISCOUNT,
     DISPRICE,
+    KLINE,
     TOTPRICE,
     CALPRICE,
     STORNOFLAG as IS_CANCELED,
@@ -18,6 +19,6 @@ select
     SOURCE_DB,
     PAYDATE, 
     BALDATE
-from {{ ref ('YINVOICES_J') }}
+from {{ ref ('YINVOICEITEMS_SUBFORM_J') }}
 
 

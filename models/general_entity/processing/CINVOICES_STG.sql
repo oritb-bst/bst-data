@@ -25,4 +25,3 @@ select
 from {{ ref ('CINVOICES_J') }}
 
 
-
