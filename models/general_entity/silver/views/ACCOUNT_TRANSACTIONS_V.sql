@@ -24,5 +24,5 @@ INNER JOIN {{ ref('DIM_ACCOUNTS_STG') }} a
 
 {{ join_valid_projects_BST_BUILDUP('a.project_docno', 'a.source_db') }}
 
-WHERE a.account_type_name IN ('עלות המכירות', 'הכנסות','הוצאות') 
+WHERE a.account_type_name IN ('עלות המכירות', 'הכנסות') 
     and t.stornoflag IS DISTINCT FROM 'Y'
