@@ -98,6 +98,9 @@ sources:
       - name: BUD_PROJSECTCOSTC_SUBFORM
       - name: MEDR_GUARANTEESTEXT_SUBFORM
       - name: MEDR_PORDERDETAIL
+      - name: CINVOICEITEMS_SUBFORM
+      - name: PINVOICEITEMS_SUBFORM
+      - name: YINVOICEITEMS_SUBFORM
   - name: txt
     database: BRONZE_UAT
     schema: TXT_FILES

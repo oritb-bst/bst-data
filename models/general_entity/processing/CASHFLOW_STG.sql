@@ -1,5 +1,5 @@
 WITH CASHFLOW AS (
-    SELECT
+    SELECT distinct --זמני עד שתהיה טעינה בADF
         DOCNO AS PROJECT_NAME,
         IVNUMA AS INVOICE_NUM,
         CURDATE,
@@ -19,6 +19,11 @@ WITH CASHFLOW AS (
             ELSE -1
         END AS SIGN_MULTIPLIER,
 
+        CASE
+            WHEN CASHFLOWCLASSIFDES = 'תקבול' THEN 'הכנסות'
+            ELSE 'הוצאות'
+        END AS CF_DIRECTION,
+
         ACCNAME,
         ACCDES,
         SOURCE_DB,
@@ -37,14 +42,14 @@ INVOICES_RAW AS (
         PAYDATE,
         BALDATE,
         TOTPRICE,
-        DISPRICE,
+        QPRICE,
         DEBIT,
         SUPNAME,
         SOURCE_DB,
         FINAL,
         IS_CANCELED,
         'חשבוניות ספק מרכזות' AS CLASSIFICATION
-    FROM {{ ref('PINVOICES_STG') }}
+    FROM {{ ref('PINVOICEITEMS_SUBFORM_STG') }}
 
     UNION ALL
 
@@ -55,14 +60,14 @@ INVOICES_RAW AS (
         PAYDATE,
         BALDATE,
         TOTPRICE,
-        DISPRICE,
+        QPRICE,
         DEBIT,
         SUPNAME,
         SOURCE_DB,
         FINAL,
         IS_CANCELED,
         'חשבוניות ספק' AS CLASSIFICATION
-    FROM {{ ref('YINVOICES_STG') }}
+    FROM {{ ref('YINVOICEITEMS_SUBFORM_STG') }}
 
     UNION ALL
 
@@ -73,40 +78,78 @@ INVOICES_RAW AS (
         PAYDATE,
         BALDATE,
         TOTPRICE,
-        DISPRICE,
+        QPRICE,
         DEBIT,
-        SUPNAME,
+        CUSTNAME AS SUPNAME,
         SOURCE_DB,
         FINAL,
         IS_CANCELED,
         'חשבוניות מרכזות' AS CLASSIFICATION
-    FROM {{ ref('CINVOICES_STG') }}
+    FROM {{ ref('CINVOICEITEMS_SUBFORM_STG') }}
+),
+
+-- סיכום שורות החשבונית: שורה אחת לכל חשבונית + פרויקט
+INVOICES_GROUPED AS (
+    SELECT
+        PROJECT_NAME,
+        INVOICE_NAME,
+        SOURCE_DB,
+        CLASSIFICATION,
+        CASE
+            WHEN CLASSIFICATION = 'חשבוניות מרכזות' THEN 'הכנסות'
+            ELSE 'הוצאות'
+        END AS CF_DIRECTION,
+        DEBIT,
+        SUPNAME,
+        FINAL,
+        IS_CANCELED,
+        MAX(INVOICE_DATE) AS INVOICE_DATE,
+        MAX(PAYDATE) AS PAYDATE,
+        MAX(BALDATE) AS BALDATE,
+        SUM(TOTPRICE) AS TOTPRICE,
+        SUM(QPRICE) AS QPRICE
+    FROM INVOICES_RAW
+    GROUP BY
+        PROJECT_NAME,
+        INVOICE_NAME,
+        SOURCE_DB,
+        CLASSIFICATION,
+        DEBIT,
+        SUPNAME,
+        FINAL,
+        IS_CANCELED
+),
+
+-- חשבונית + פרויקט שיש להם תנועה בפועל
+RECEIPT_KEYS AS (
+    SELECT DISTINCT
+        INVOICE_NUM,
+        SOURCE_DB,
+        PROJECT_NAME,
+        CF_DIRECTION
+    FROM CASHFLOW
+    WHERE INVOICE_NUM IS NOT NULL
 ),
 
 INVOICES AS (
     SELECT
         inv.*,
 
+        -- סכומים להשוואה מול התנועות בפועל
         inv.TOTPRICE *
             CASE WHEN inv.DEBIT = 'D' THEN 1 ELSE -1 END
             AS INVOICE_TOTPRICE,
 
-        inv.DISPRICE *
+        inv.QPRICE *
             CASE WHEN inv.DEBIT = 'D' THEN 1 ELSE -1 END
             AS INVOICE_TOTKEREN,
 
-        (inv.TOTPRICE - inv.DISPRICE) *
+        (inv.TOTPRICE - inv.QPRICE) *
             CASE WHEN inv.DEBIT = 'D' THEN 1 ELSE -1 END
             AS INVOICE_TOTMAAM,
 
         CASE
-            WHEN EXISTS (
-                SELECT 1
-                FROM {{ ref('ZCBS_PAYMENTRECEIPT_J') }} cf
-                WHERE cf.IVNUMA = inv.INVOICE_NAME
-                  AND cf.SOURCE_DB = inv.SOURCE_DB
-            )
-            THEN 1
+            WHEN rk.INVOICE_NUM IS NOT NULL THEN 1
             ELSE 0
         END AS HAS_RECEIPT,
 
@@ -117,12 +160,18 @@ INVOICES AS (
             ELSE 0
         END AS IS_OVERDUE,
 
-        CASE
-            WHEN inv.DEBIT = 'D' THEN 1
-            ELSE -1
-        END AS SIGN_MULTIPLIER
+        -- סימן לתזרים: הכנסה בפלוס, הוצאה במינוס, זיכוי הפוך
+        CASE WHEN inv.DEBIT = 'D' THEN 1 ELSE -1 END
+        * CASE WHEN inv.CF_DIRECTION = 'הכנסות' THEN 1 ELSE -1 END
+            AS SIGN_MULTIPLIER
 
-    FROM INVOICES_RAW inv
+    FROM INVOICES_GROUPED inv
+
+    LEFT JOIN RECEIPT_KEYS rk
+        ON rk.INVOICE_NUM = inv.INVOICE_NAME
+       AND rk.SOURCE_DB = inv.SOURCE_DB
+       AND rk.CF_DIRECTION = inv.CF_DIRECTION
+       AND rk.PROJECT_NAME IS NOT DISTINCT FROM inv.PROJECT_NAME
 ),
 
 CASHFLOW_WITH_FLAG AS (
@@ -140,18 +189,24 @@ CASHFLOW_WITH_FLAG AS (
 
     FROM CASHFLOW cf
 
+    -- שורה אחת לכל מפתח, כדי שתשלום לא יוכפל
     LEFT JOIN (
-        SELECT DISTINCT
+        SELECT
             INVOICE_NAME,
             SOURCE_DB,
-            INVOICE_TOTPRICE,
-            INVOICE_TOTKEREN,
-            INVOICE_TOTMAAM
+            PROJECT_NAME,
+            CF_DIRECTION,
+            SUM(INVOICE_TOTPRICE) AS INVOICE_TOTPRICE,
+            SUM(INVOICE_TOTKEREN) AS INVOICE_TOTKEREN,
+            SUM(INVOICE_TOTMAAM) AS INVOICE_TOTMAAM
         FROM INVOICES
         WHERE HAS_RECEIPT = 1
+        GROUP BY INVOICE_NAME, SOURCE_DB, PROJECT_NAME, CF_DIRECTION
     ) inv
         ON cf.INVOICE_NUM = inv.INVOICE_NAME
        AND cf.SOURCE_DB = inv.SOURCE_DB
+       AND cf.CF_DIRECTION = inv.CF_DIRECTION
+       AND cf.PROJECT_NAME IS NOT DISTINCT FROM inv.PROJECT_NAME
 ),
 
 FORECAST_CF AS (
@@ -167,10 +222,11 @@ FORECAST_CF AS (
         NULL AS PEREXTRACTION,
 
         TOTPRICE,
-        DISPRICE AS TOTKEREN,
-        TOTPRICE - DISPRICE AS TOTMAAM,
+        QPRICE AS TOTKEREN,
+        TOTPRICE - QPRICE AS TOTMAAM,
 
         CLASSIFICATION,
+        CF_DIRECTION,
         SIGN_MULTIPLIER,
         SUPNAME AS ACCNAME,
         NULL AS ACCDES,
@@ -204,6 +260,7 @@ ALL_CASHFLOW AS (
         TOTKEREN,
         TOTMAAM,
         CLASSIFICATION,
+        CF_DIRECTION,
         SIGN_MULTIPLIER,
         ACCNAME,
         ACCDES,
@@ -235,6 +292,7 @@ ALL_CASHFLOW AS (
         TOTKEREN,
         TOTMAAM,
         CLASSIFICATION,
+        CF_DIRECTION,
         SIGN_MULTIPLIER,
         ACCNAME,
         ACCDES,
@@ -257,12 +315,12 @@ CASHFLOW_CHECK AS (
 
         -- סכום החשבונית
         MAX(INVOICE_TOTPRICE) OVER (
-            PARTITION BY INVOICE_NUM, SOURCE_DB
+            PARTITION BY INVOICE_NUM, SOURCE_DB, PROJECT_NAME, CF_DIRECTION
         ) AS INVOICE_TOTAL,
 
         -- סכום הקרן בחשבונית
         MAX(INVOICE_TOTKEREN) OVER (
-            PARTITION BY INVOICE_NUM, SOURCE_DB
+            PARTITION BY INVOICE_NUM, SOURCE_DB, PROJECT_NAME, CF_DIRECTION
         ) AS INVOICE_KEREN,
 
         -- סך התקבולים בפועל כולל סימן
@@ -273,7 +331,7 @@ CASHFLOW_CHECK AS (
                 ELSE 0
             END
         ) OVER (
-            PARTITION BY INVOICE_NUM, SOURCE_DB
+            PARTITION BY INVOICE_NUM, SOURCE_DB, PROJECT_NAME, CF_DIRECTION
         ) AS RECEIPTS_TOTAL,
 
         -- סך הקרן שהתקבלה בפועל כולל סימן
@@ -284,7 +342,7 @@ CASHFLOW_CHECK AS (
                 ELSE 0
             END
         ) OVER (
-            PARTITION BY INVOICE_NUM, SOURCE_DB
+            PARTITION BY INVOICE_NUM, SOURCE_DB, PROJECT_NAME, CF_DIRECTION
         ) AS RECEIPTS_KEREN
 
     FROM ALL_CASHFLOW
@@ -339,11 +397,6 @@ SELECT
         END
 
     ELSE 'אין התאמה'
-END AS INVOICE_EXCEPTION_REASON,
-
-CASE
-        WHEN CLASSIFICATION IN ('תקבול', 'חשבוניות מרכזות') THEN 'הכנסות'
-        ELSE 'הוצאות'
-    END AS CF_DIRECTION
+END AS INVOICE_EXCEPTION_REASON
 
 FROM CASHFLOW_CHECK

@@ -1,3 +1,5 @@
+{{ config(enabled=false) }}
+
 SELECT
 	DOCNO   as PROJECT_NAME,
     IVNUMA  as INVOICE_NUM,
